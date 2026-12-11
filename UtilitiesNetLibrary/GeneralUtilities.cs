@@ -51,9 +51,9 @@ public static class GeneralUtilities
 #else
 			if (methodBase.Name.StartsWith("<"))
 #endif
-				{
+			{
 #if NET5_0_OR_GREATER
-					methodName = methodBase.Name[1..];
+				methodName = methodBase.Name[1..];
 				int index =
 					methodName.IndexOf('>', StringComparison.Ordinal);
 #else
