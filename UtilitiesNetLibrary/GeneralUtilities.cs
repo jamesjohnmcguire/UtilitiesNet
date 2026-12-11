@@ -47,7 +47,7 @@ public static class GeneralUtilities
 #if NET11_0_OR_GREATER
 			if (methodBase.Name.StartsWith('<', StringComparison.Ordinal))
 #elif NET5_0_OR_GREATER
-			if (methodBase.Name.StartsWith("<", StringComparison.Ordinal))
+			if (methodBase.Name.StartsWith('<'))
 #else
 			if (methodBase.Name.StartsWith("<"))
 #endif
