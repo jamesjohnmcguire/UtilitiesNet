@@ -12,7 +12,6 @@ using System.Collections.Generic;
 using System.Linq;
 #endif
 using System.Net.Mail;
-using System.Reflection;
 using System.Text.RegularExpressions;
 
 /// <summary>
