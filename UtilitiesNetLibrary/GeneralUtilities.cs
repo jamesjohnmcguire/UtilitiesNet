@@ -43,14 +43,17 @@ public static class GeneralUtilities
 		if (methodBase != null)
 		{
 			methodName = methodBase.Name;
-#if NET5_0_OR_GREATER
-			if (methodBase.Name.StartsWith('<'))
-#else
+
+#if NET11_0_OR_GREATER
+			if (methodBase.Name.StartsWith('<', StringComparison.Ordinal))
+#elif NET5_0_OR_GREATER
 			if (methodBase.Name.StartsWith("<", StringComparison.Ordinal))
+#else
+			if (methodBase.Name.StartsWith("<"))
 #endif
-			{
+				{
 #if NET5_0_OR_GREATER
-				methodName = methodBase.Name[1..];
+					methodName = methodBase.Name[1..];
 				int index =
 					methodName.IndexOf('>', StringComparison.Ordinal);
 #else

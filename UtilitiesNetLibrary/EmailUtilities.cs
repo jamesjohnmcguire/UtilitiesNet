@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 #endif
 using System.Net.Mail;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 /// <summary>
@@ -180,7 +181,15 @@ public static class EmailUtilities
 			emailAddress = emailAddress.Trim();
 
 			// Split into local and domain parts
+#if NET11_0_OR_GREATER
+			int atIndex =
+				emailAddress.LastIndexOf('@', StringComparison.Ordinal);
+#elif NET5_0_OR_GREATER
+			int atIndex =
+				emailAddress.LastIndexOf("@", StringComparison.Ordinal);
+#else
 			int atIndex = emailAddress.LastIndexOf('@');
+#endif
 
 			if (atIndex < 0)
 			{
@@ -269,8 +278,15 @@ public static class EmailUtilities
 		if (!string.IsNullOrWhiteSpace(emailAddress))
 		{
 			string normalized = Normalize(emailAddress);
-
+#if NET11_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf('@', StringComparison.Ordinal);
+#elif NET5_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf("@", StringComparison.Ordinal);
+#else
 			int atIndex = normalized.LastIndexOf('@');
+#endif
 
 			if (atIndex > 0 && atIndex < normalized.Length - 1)
 			{
@@ -326,8 +342,15 @@ public static class EmailUtilities
 		if (!string.IsNullOrWhiteSpace(emailAddress))
 		{
 			string normalized = Normalize(emailAddress);
-
+#if NET11_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf('@', StringComparison.Ordinal);
+#elif NET5_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf("@", StringComparison.Ordinal);
+#else
 			int atIndex = normalized.LastIndexOf('@');
+#endif
 
 			if (atIndex > 0 && atIndex < normalized.Length - 1)
 			{
@@ -394,7 +417,15 @@ public static class EmailUtilities
 		{
 			string normalized = Normalize(emailAddress);
 
+#if NET11_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf('@', StringComparison.Ordinal);
+#elif NET5_0_OR_GREATER
+			int atIndex =
+				normalized.LastIndexOf("@", StringComparison.Ordinal);
+#else
 			int atIndex = normalized.LastIndexOf('@');
+#endif
 
 			if (atIndex > -1)
 			{
