@@ -184,9 +184,6 @@ public static class EmailUtilities
 #if NET11_0_OR_GREATER
 			int atIndex =
 				emailAddress.LastIndexOf('@', StringComparison.Ordinal);
-#elif NET5_0_OR_GREATER
-			int atIndex =
-				emailAddress.LastIndexOf("@", StringComparison.Ordinal);
 #else
 			int atIndex = emailAddress.LastIndexOf('@');
 #endif
@@ -281,9 +278,6 @@ public static class EmailUtilities
 #if NET11_0_OR_GREATER
 			int atIndex =
 				normalized.LastIndexOf('@', StringComparison.Ordinal);
-#elif NET5_0_OR_GREATER
-			int atIndex =
-				normalized.LastIndexOf("@", StringComparison.Ordinal);
 #else
 			int atIndex = normalized.LastIndexOf('@');
 #endif
@@ -345,9 +339,6 @@ public static class EmailUtilities
 #if NET11_0_OR_GREATER
 			int atIndex =
 				normalized.LastIndexOf('@', StringComparison.Ordinal);
-#elif NET5_0_OR_GREATER
-			int atIndex =
-				normalized.LastIndexOf("@", StringComparison.Ordinal);
 #else
 			int atIndex = normalized.LastIndexOf('@');
 #endif
@@ -420,9 +411,6 @@ public static class EmailUtilities
 #if NET11_0_OR_GREATER
 			int atIndex =
 				normalized.LastIndexOf('@', StringComparison.Ordinal);
-#elif NET5_0_OR_GREATER
-			int atIndex =
-				normalized.LastIndexOf("@", StringComparison.Ordinal);
 #else
 			int atIndex = normalized.LastIndexOf('@');
 #endif
