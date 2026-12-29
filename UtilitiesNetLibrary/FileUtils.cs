@@ -28,6 +28,9 @@ public static class FileUtils
 	private static readonly ILog Log =
 		LogManager.GetLogger(ClassType);
 
+	private static readonly Encoding Utf8WithoutBom =
+		new UTF8Encoding(false, false);
+
 	/// <summary>
 	/// Are files the same.
 	/// </summary>
@@ -501,20 +504,25 @@ public static class FileUtils
 	public static void RegexStringInFile(
 		string filePath, string oldValue, string newValue)
 	{
-		string contents;
+		bool exists = File.Exists(filePath);
 
-		if (File.Exists(filePath))
+		if (exists == true)
 		{
-			using StreamReader sr = new(filePath);
-			contents = sr.ReadToEnd();
+			using FileStream file = File.Open(
+				filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+			using StreamReader reader = new(file, Utf8WithoutBom);
+			string contents = reader.ReadToEnd();
 
-			using FileStream stream =
-				new(filePath, FileMode.Open, FileAccess.ReadWrite);
-			using StreamWriter writer = new(stream);
+			string newContents = Regex.Replace(contents, oldValue, newValue);
 
-			contents = Regex.Replace(contents, oldValue, newValue);
+			bool changed = contents.Equals(
+				newContents, StringComparison.Ordinal) == false;
 
-			writer.Write(contents);
+			if (changed == true)
+			{
+				Encoding encoding = reader.CurrentEncoding;
+				WriteReplacement(file, encoding, newContents);
+			}
 		}
 	}
 
@@ -553,32 +561,29 @@ public static class FileUtils
 	public static void ReplaceStringInFile(
 		string filePath, string oldValue, string newValue)
 	{
-		if (File.Exists(filePath))
+		bool exists = File.Exists(filePath);
+
+		if (exists == true)
 		{
 			using FileStream file = File.Open(
-				filePath,
-				FileMode.Open,
-				FileAccess.ReadWrite,
-				FileShare.None);
-			UTF8Encoding utf8 = new(encoderShouldEmitUTF8Identifier: false);
-			using StreamReader reader = new(file, utf8);
+				filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+			using StreamReader reader = new(file, Utf8WithoutBom);
 			string contents = reader.ReadToEnd();
 
 #if NET5_0_OR_GREATER
 			string newContents = contents.Replace(
 				oldValue, newValue, StringComparison.Ordinal);
 #else
-			string newContents =
-				contents.Replace(oldValue, newValue);
+			string newContents = contents.Replace(oldValue, newValue);
 #endif
 
-			if (contents.Equals(newContents, StringComparison.Ordinal) == false)
+			bool changed = contents.Equals(
+				newContents, StringComparison.Ordinal) == false;
+
+			if (changed == true)
 			{
-				file.Position = 0;
-				using StreamWriter writer = new(file, reader.CurrentEncoding);
-				writer.Write(newContents);
-				writer.Flush();
-				file.SetLength(file.Position);
+				Encoding encoding = reader.CurrentEncoding;
+				WriteReplacement(file, encoding, newContents);
 			}
 		}
 	}
@@ -817,5 +822,18 @@ public static class FileUtils
 		{
 			Log.Error(exception.ToString());
 		}
+	}
+
+	private static void WriteReplacement(
+		FileStream file, Encoding encoding, string contents)
+	{
+		file.Position = 0;
+		using StreamWriter writer = new(file, encoding);
+		writer.Write(contents);
+		writer.Flush();
+
+		// Remove any bytes left behind by a shorter replacement.
+		long length = file.Position;
+		file.SetLength(length);
 	}
 }

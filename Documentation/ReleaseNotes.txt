@@ -7,3 +7,5 @@ Unreleased
   when both files are missing or unreadable.
 - Fix FileUtils.ReadBinaryOutput so it returns the bytes read from the
   stream. GeneralUtilities.Execute now returns the actual process output.
+- Fix FileUtils.RegexStringInFile and line-ending conversion to avoid
+  file sharing errors and remove trailing bytes after a shorter rewrite.
