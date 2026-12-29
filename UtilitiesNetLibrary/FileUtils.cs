@@ -33,8 +33,10 @@ public static class FileUtils
 	/// </summary>
 	/// <param name="file1Path">The first file to check.</param>
 	/// <param name="file2Path">The second file to check.</param>
-	/// <returns>A value indicating whether the files are the some or have
-	/// the same content or not.</returns>
+	/// <returns>
+	/// True if both paths are null, the paths compare equal, or both files
+	/// can be hashed and have matching hashes. Otherwise, false.
+	/// </returns>
 	public static bool AreFilesTheSame(string file1Path, string file2Path)
 	{
 		bool result = false;
@@ -62,9 +64,12 @@ public static class FileUtils
 				byte[]? file1Hash = GetFileHash(file1Path);
 				byte[]? file2Hash = GetFileHash(file2Path);
 
-				result = StructuralComparisons.
-					StructuralEqualityComparer.Equals(
-					file1Hash, file2Hash);
+				if (file1Hash != null && file2Hash != null)
+				{
+					result = StructuralComparisons.
+						StructuralEqualityComparer.Equals(
+							file1Hash, file2Hash);
+				}
 			}
 		}
 

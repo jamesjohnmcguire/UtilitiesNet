@@ -3,3 +3,5 @@ Unreleased
 - Add FileUtils.TryDelete for best-effort file cleanup.
 - Fix FileUtils.ReplaceStringInFile so it replaces text in place without
   appending a copy or leaving trailing bytes when the result is shorter.
+- Fix FileUtils.AreFilesTheSame so different paths do not compare equal
+  when both files are missing or unreadable.
