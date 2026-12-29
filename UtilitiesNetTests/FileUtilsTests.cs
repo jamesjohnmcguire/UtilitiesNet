@@ -17,6 +17,152 @@ using NUnit.Framework;
 internal sealed class FileUtilsTests
 {
 	/// <summary>
+	/// Verifies that two files with unavailable contents compare unequal.
+	/// </summary>
+	/// <remarks>
+	/// Both files exist and contain different data. Denying read sharing
+	/// prevents either file from being hashed on Windows.
+	/// </remarks>
+	[Test]
+	[Platform("Win")]
+	public void AreFilesTheSameRejectsDifferentLockedFiles()
+	{
+		DirectoryInfo directory = Directory.CreateTempSubdirectory();
+		string firstPath = Path.Combine(directory.FullName, "first.txt");
+		string secondPath = Path.Combine(directory.FullName, "second.txt");
+
+		try
+		{
+			File.WriteAllText(firstPath, "first");
+			File.WriteAllText(secondPath, "second");
+
+			using FileStream first = File.Open(
+				firstPath, FileMode.Open, FileAccess.Read, FileShare.None);
+			using FileStream second = File.Open(
+				secondPath, FileMode.Open, FileAccess.Read, FileShare.None);
+
+			bool equal = FileUtils.AreFilesTheSame(firstPath, secondPath);
+			Assert.That(equal, Is.False);
+		}
+		finally
+		{
+			directory.Delete(recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that two distinct missing paths do not compare equal.
+	/// </summary>
+	[Test]
+	public void AreFilesTheSameRejectsTwoMissingFiles()
+	{
+		DirectoryInfo directory = Directory.CreateTempSubdirectory();
+		string firstPath = Path.Combine(directory.FullName, "first.txt");
+		string secondPath = Path.Combine(directory.FullName, "second.txt");
+
+		try
+		{
+			bool equal = FileUtils.AreFilesTheSame(firstPath, secondPath);
+			Assert.That(equal, Is.False);
+		}
+		finally
+		{
+			directory.Delete();
+		}
+	}
+
+	/// <summary>
+	/// Verifies that the returned writer can persist text to its file.
+	/// </summary>
+	[Test]
+	public void GetWriteStreamObjectReturnsUsableWriter()
+	{
+		string path = Path.GetTempFileName();
+
+		try
+		{
+			using (StreamWriter? writer = FileUtils.GetWriteStreamObject(path))
+			{
+				Assert.That(writer, Is.Not.Null);
+				writer!.Write("hello");
+			}
+
+			string contents = File.ReadAllText(path);
+			Assert.That(contents, Is.EqualTo("hello"));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that binary output is returned byte for byte.
+	/// </summary>
+	[Test]
+	public void ReadBinaryOutputPreservesBytes()
+	{
+		byte[] expected = [0x01, 0x00, 0xFF];
+		using MemoryStream stream = new(expected);
+
+		byte[]? actual = FileUtils.ReadBinaryOutput(stream);
+
+		Assert.That(actual, Is.EqualTo(expected));
+	}
+
+	/// <summary>
+	/// Verifies that a regex replacement can shorten a file.
+	/// </summary>
+	/// <remarks>
+	/// The shorter result also detects a stale suffix left by a write
+	/// that overwrites the beginning of the file without truncating it.
+	/// </remarks>
+	[Test]
+	public void RegexStringInFileRewritesShorterContent()
+	{
+		string path = Path.GetTempFileName();
+
+		try
+		{
+			File.WriteAllText(path, "item123");
+			FileUtils.RegexStringInFile(path, "[0-9]+$", "x");
+
+			string contents = File.ReadAllText(path);
+			Assert.That(contents, Is.EqualTo("itemx"));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	/// <summary>
+	/// Verifies that replacing text leaves exactly the expected content.
+	/// </summary>
+	/// <param name="oldValue">The text to look for.</param>
+	/// <param name="expected">The complete expected file contents.</param>
+	[TestCase("bc", "ax")]
+	[TestCase("missing", "abc")]
+	public void ReplaceStringInFileWritesExpectedContent(
+		string oldValue, string expected)
+	{
+		string path = Path.GetTempFileName();
+
+		try
+		{
+			File.WriteAllText(path, "abc");
+			FileUtils.ReplaceStringInFile(path, oldValue, "x");
+
+			string contents = File.ReadAllText(path);
+			Assert.That(contents, Is.EqualTo(expected));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	/// <summary>
 	/// Verifies that a directory is never treated as a missing file.
 	/// </summary>
 	[Test]
