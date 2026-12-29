@@ -744,6 +744,37 @@ public static class FileUtils
 	}
 
 	/// <summary>
+	/// Attempts to delete a file.
+	/// </summary>
+	/// <param name="filePath">The path of the file to delete.</param>
+	/// <returns>
+	/// True if the file was deleted or was already absent from its
+	/// directory. False if an I/O or access error prevented deletion.
+	/// </returns>
+	/// <remarks>
+	/// Logs a warning on failure. Invalid arguments still raise exceptions.
+	/// </remarks>
+	public static bool TryDelete(string filePath)
+	{
+		bool deleted = false;
+
+		try
+		{
+			File.Delete(filePath);
+			deleted = true;
+		}
+		catch (Exception exception) when
+			(exception is IOException ||
+			exception is UnauthorizedAccessException)
+		{
+			Log.Warn("Could not delete file '" + filePath + "': " +
+				exception.Message);
+		}
+
+		return deleted;
+	}
+
+	/// <summary>
 	/// Update the given file so that all lines end with CRLF.
 	/// </summary>
 	/// <param name="filePath">The path of the file to update.</param>
