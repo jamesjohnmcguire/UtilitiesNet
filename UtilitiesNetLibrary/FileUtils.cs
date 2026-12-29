@@ -303,9 +303,10 @@ public static class FileUtils
 	/// <summary>
 	/// Returns a writable stream object.
 	/// </summary>
-	/// <param name="filePath">The file path to file.</param>
-	/// <returns>A StreamWriter object upon success,
-	/// otherwise null.</returns>
+	/// <param name="filePath">The path of the existing file.</param>
+	/// <returns>A writer on success, or null if the file cannot be opened.
+	/// </returns>
+	/// <remarks>Dispose the returned writer to close the file.</remarks>
 	public static StreamWriter? GetWriteStreamObject(string filePath)
 	{
 		StreamWriter? streamWriter = null;
@@ -313,12 +314,16 @@ public static class FileUtils
 
 		try
 		{
-			if (File.Exists(filePath))
+			bool exists = File.Exists(filePath);
+			if (exists == true)
 			{
 				fileStream = new FileStream(
 					filePath, FileMode.Open, FileAccess.ReadWrite);
 
 				streamWriter = new StreamWriter(fileStream);
+
+				// The returned writer now owns the file stream.
+				fileStream = null;
 			}
 		}
 		catch (Exception exception) when

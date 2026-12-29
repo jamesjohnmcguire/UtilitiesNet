@@ -9,3 +9,5 @@ Unreleased
   stream. GeneralUtilities.Execute now returns the actual process output.
 - Fix FileUtils.RegexStringInFile and line-ending conversion to avoid
   file sharing errors and remove trailing bytes after a shorter rewrite.
+- Fix FileUtils.GetWriteStreamObject so the returned writer keeps its
+  file open until the caller disposes it.
