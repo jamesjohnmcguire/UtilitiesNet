@@ -8,6 +8,7 @@ namespace DigitalZenWorks.Common.Utilities.Tests;
 
 using System;
 using System.IO;
+using System.Text;
 using NUnit.Framework;
 
 /// <summary>
@@ -141,20 +142,28 @@ internal sealed class FileUtilsTests
 	/// </summary>
 	/// <param name="oldValue">The text to look for.</param>
 	/// <param name="expected">The complete expected file contents.</param>
-	[TestCase("bc", "ax")]
-	[TestCase("missing", "abc")]
+	/// <param name="emitBom">Whether the UTF-8 file starts with a BOM.</param>
+	[TestCase("bc", "ax", false)]
+	[TestCase("bc", "ax", true)]
+	[TestCase("missing", "abc", false)]
 	public void ReplaceStringInFileWritesExpectedContent(
-		string oldValue, string expected)
+		string oldValue, string expected, bool emitBom)
 	{
 		string path = Path.GetTempFileName();
 
 		try
 		{
-			File.WriteAllText(path, "abc");
+			UTF8Encoding encoding = new(emitBom);
+			File.WriteAllText(path, "abc", encoding);
 			FileUtils.ReplaceStringInFile(path, oldValue, "x");
 
 			string contents = File.ReadAllText(path);
 			Assert.That(contents, Is.EqualTo(expected));
+
+			FileInfo file = new(path);
+			int expectedBytes = encoding.GetByteCount(expected);
+			expectedBytes += encoding.GetPreamble().Length;
+			Assert.That(file.Length, Is.EqualTo(expectedBytes));
 		}
 		finally
 		{

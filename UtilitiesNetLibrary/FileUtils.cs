@@ -571,7 +571,8 @@ public static class FileUtils
 				FileMode.Open,
 				FileAccess.ReadWrite,
 				FileShare.None);
-			using StreamReader reader = new(file);
+			UTF8Encoding utf8 = new(encoderShouldEmitUTF8Identifier: false);
+			using StreamReader reader = new(file, utf8);
 			string contents = reader.ReadToEnd();
 
 #if NET5_0_OR_GREATER
@@ -582,10 +583,14 @@ public static class FileUtils
 				contents.Replace(oldValue, newValue);
 #endif
 
-			using StreamWriter writer = new(file);
-			writer.Write(newContents);
-
-			// sw.Close();
+			if (contents.Equals(newContents, StringComparison.Ordinal) == false)
+			{
+				file.Position = 0;
+				using StreamWriter writer = new(file, reader.CurrentEncoding);
+				writer.Write(newContents);
+				writer.Flush();
+				file.SetLength(file.Position);
+			}
 		}
 	}
 
