@@ -1,0 +1,11 @@
+//////////////////////////////////////////////////////////////////////////////
+// <copyright file="ConfigurationSupport.cs" company="Digital Zen Works">
+// Copyright © 2006 - 2026 James John McGuire.
+// </copyright>
+//////////////////////////////////////////////////////////////////////////////
+
+namespace DigitalZenWorks.Common.Utilities;
+
+public class ConfigurationSupport
+{
+}
