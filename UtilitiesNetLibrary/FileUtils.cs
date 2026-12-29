@@ -432,25 +432,9 @@ public static class FileUtils
 
 		if (output != null)
 		{
-			using Stream writeStream = new MemoryStream();
-			using BinaryWriter binaryOutput = new(writeStream);
-
-			int currentByte = 0;
-
-			while (currentByte != -1)
-			{
-				currentByte = output.ReadByte();
-
-				if (currentByte != -1)
-				{
-					byte writeByte = Convert.ToByte(currentByte);
-					binaryOutput.BaseStream.WriteByte(writeByte);
-				}
-			}
-
-			outputBytes = new byte[binaryOutput.BaseStream.Length];
-			binaryOutput.BaseStream.Write(
-				outputBytes, 0, (int)binaryOutput.BaseStream.Length);
+			using MemoryStream buffer = new();
+			output.CopyTo(buffer);
+			outputBytes = buffer.ToArray();
 		}
 
 		return outputBytes;

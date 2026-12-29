@@ -5,3 +5,5 @@ Unreleased
   appending a copy or leaving trailing bytes when the result is shorter.
 - Fix FileUtils.AreFilesTheSame so different paths do not compare equal
   when both files are missing or unreadable.
+- Fix FileUtils.ReadBinaryOutput so it returns the bytes read from the
+  stream. GeneralUtilities.Execute now returns the actual process output.
