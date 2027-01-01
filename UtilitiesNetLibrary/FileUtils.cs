@@ -28,13 +28,18 @@ public static class FileUtils
 	private static readonly ILog Log =
 		LogManager.GetLogger(ClassType);
 
+	private static readonly Encoding Utf8WithoutBom =
+		new UTF8Encoding(false, false);
+
 	/// <summary>
 	/// Are files the same.
 	/// </summary>
 	/// <param name="file1Path">The first file to check.</param>
 	/// <param name="file2Path">The second file to check.</param>
-	/// <returns>A value indicating whether the files are the some or have
-	/// the same content or not.</returns>
+	/// <returns>
+	/// True if both paths are null, the paths compare equal, or both files
+	/// can be hashed and have matching hashes. Otherwise, false.
+	/// </returns>
 	public static bool AreFilesTheSame(string file1Path, string file2Path)
 	{
 		bool result = false;
@@ -62,9 +67,12 @@ public static class FileUtils
 				byte[]? file1Hash = GetFileHash(file1Path);
 				byte[]? file2Hash = GetFileHash(file2Path);
 
-				result = StructuralComparisons.
-					StructuralEqualityComparer.Equals(
-					file1Hash, file2Hash);
+				if (file1Hash != null && file2Hash != null)
+				{
+					result = StructuralComparisons.
+						StructuralEqualityComparer.Equals(
+							file1Hash, file2Hash);
+				}
 			}
 		}
 
@@ -295,9 +303,10 @@ public static class FileUtils
 	/// <summary>
 	/// Returns a writable stream object.
 	/// </summary>
-	/// <param name="filePath">The file path to file.</param>
-	/// <returns>A StreamWriter object upon success,
-	/// otherwise null.</returns>
+	/// <param name="filePath">The path of the existing file.</param>
+	/// <returns>A writer on success, or null if the file cannot be opened.
+	/// </returns>
+	/// <remarks>Dispose the returned writer to close the file.</remarks>
 	public static StreamWriter? GetWriteStreamObject(string filePath)
 	{
 		StreamWriter? streamWriter = null;
@@ -305,12 +314,16 @@ public static class FileUtils
 
 		try
 		{
-			if (File.Exists(filePath))
+			bool exists = File.Exists(filePath);
+			if (exists == true)
 			{
 				fileStream = new FileStream(
 					filePath, FileMode.Open, FileAccess.ReadWrite);
 
 				streamWriter = new StreamWriter(fileStream);
+
+				// The returned writer now owns the file stream.
+				fileStream = null;
 			}
 		}
 		catch (Exception exception) when
@@ -427,25 +440,9 @@ public static class FileUtils
 
 		if (output != null)
 		{
-			using Stream writeStream = new MemoryStream();
-			using BinaryWriter binaryOutput = new(writeStream);
-
-			int currentByte = 0;
-
-			while (currentByte != -1)
-			{
-				currentByte = output.ReadByte();
-
-				if (currentByte != -1)
-				{
-					byte writeByte = Convert.ToByte(currentByte);
-					binaryOutput.BaseStream.WriteByte(writeByte);
-				}
-			}
-
-			outputBytes = new byte[binaryOutput.BaseStream.Length];
-			binaryOutput.BaseStream.Write(
-				outputBytes, 0, (int)binaryOutput.BaseStream.Length);
+			using MemoryStream buffer = new();
+			output.CopyTo(buffer);
+			outputBytes = buffer.ToArray();
 		}
 
 		return outputBytes;
@@ -512,20 +509,25 @@ public static class FileUtils
 	public static void RegexStringInFile(
 		string filePath, string oldValue, string newValue)
 	{
-		string contents;
+		bool exists = File.Exists(filePath);
 
-		if (File.Exists(filePath))
+		if (exists == true)
 		{
-			using StreamReader sr = new(filePath);
-			contents = sr.ReadToEnd();
+			using FileStream file = File.Open(
+				filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+			using StreamReader reader = new(file, Utf8WithoutBom);
+			string contents = reader.ReadToEnd();
 
-			using FileStream stream =
-				new(filePath, FileMode.Open, FileAccess.ReadWrite);
-			using StreamWriter writer = new(stream);
+			string newContents = Regex.Replace(contents, oldValue, newValue);
 
-			contents = Regex.Replace(contents, oldValue, newValue);
+			bool changed = contents.Equals(
+				newContents, StringComparison.Ordinal) == false;
 
-			writer.Write(contents);
+			if (changed == true)
+			{
+				Encoding encoding = reader.CurrentEncoding;
+				WriteReplacement(file, encoding, newContents);
+			}
 		}
 	}
 
@@ -564,28 +566,30 @@ public static class FileUtils
 	public static void ReplaceStringInFile(
 		string filePath, string oldValue, string newValue)
 	{
-		if (File.Exists(filePath))
+		bool exists = File.Exists(filePath);
+
+		if (exists == true)
 		{
 			using FileStream file = File.Open(
-				filePath,
-				FileMode.Open,
-				FileAccess.ReadWrite,
-				FileShare.None);
-			using StreamReader reader = new(file);
+				filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+			using StreamReader reader = new(file, Utf8WithoutBom);
 			string contents = reader.ReadToEnd();
 
 #if NET5_0_OR_GREATER
 			string newContents = contents.Replace(
 				oldValue, newValue, StringComparison.Ordinal);
 #else
-			string newContents =
-				contents.Replace(oldValue, newValue);
+			string newContents = contents.Replace(oldValue, newValue);
 #endif
 
-			using StreamWriter writer = new(file);
-			writer.Write(newContents);
+			bool changed = contents.Equals(
+				newContents, StringComparison.Ordinal) == false;
 
-			// sw.Close();
+			if (changed == true)
+			{
+				Encoding encoding = reader.CurrentEncoding;
+				WriteReplacement(file, encoding, newContents);
+			}
 		}
 	}
 
@@ -744,6 +748,37 @@ public static class FileUtils
 	}
 
 	/// <summary>
+	/// Attempts to delete a file.
+	/// </summary>
+	/// <param name="filePath">The path of the file to delete.</param>
+	/// <returns>
+	/// True if the file was deleted or was already absent from its
+	/// directory. False if an I/O or access error prevented deletion.
+	/// </returns>
+	/// <remarks>
+	/// Logs a warning on failure. Invalid arguments still raise exceptions.
+	/// </remarks>
+	public static bool TryDelete(string filePath)
+	{
+		bool deleted = false;
+
+		try
+		{
+			File.Delete(filePath);
+			deleted = true;
+		}
+		catch (Exception exception) when
+			(exception is IOException ||
+			exception is UnauthorizedAccessException)
+		{
+			Log.Warn("Could not delete file '" + filePath + "': " +
+				exception.Message);
+		}
+
+		return deleted;
+	}
+
+	/// <summary>
 	/// Update the given file so that all lines end with CRLF.
 	/// </summary>
 	/// <param name="filePath">The path of the file to update.</param>
@@ -792,5 +827,18 @@ public static class FileUtils
 		{
 			Log.Error(exception.ToString());
 		}
+	}
+
+	private static void WriteReplacement(
+		FileStream file, Encoding encoding, string contents)
+	{
+		file.Position = 0;
+		using StreamWriter writer = new(file, encoding);
+		writer.Write(contents);
+		writer.Flush();
+
+		// Remove any bytes left behind by a shorter replacement.
+		long length = file.Position;
+		file.SetLength(length);
 	}
 }
